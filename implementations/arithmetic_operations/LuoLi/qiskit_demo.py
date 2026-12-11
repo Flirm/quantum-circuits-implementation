@@ -6,12 +6,13 @@ Três verificações:
      cópia de referência e a ancila f com outro qubit de referência; depois do somador,
      toda medida deve satisfazer x_saida = x_ref + c e f = f_ref.
   3. Estados da base para n grande (simulador matrix_product_state).
-  4. No modo 'nie': superposição emaranhada com n = 28 (MPS), tamanho em que as
-     escadas de Nie já estão ativas (com statevector, n <= 10, elas não entram).
+  Sem teste de superposição no Aer MPS: ele cai com falha de segmentação (Aer 0.18.4,
+  Windows) já com n = 12. Como o circuito só tem X, CNOT e Toffoli (uma permutação da
+  base), a correção nos estados da base já implica a do operador.
 E grava o circuito em OpenQASM 2.
 
-Uso (a partir de codigo/, com o venv):
-  .venv/Scripts/python -X utf8 -m somador_luo_li.qiskit_demo [--n 8] [--c 173] [--metodo luo-li|haner]
+Uso (a partir da raiz do repositório):
+  python -X utf8 -m implementations.arithmetic_operations.LuoLi.qiskit_demo [--n 8] [--c 173] [--metodo luo-li|haner]
                                                      [--modo log|nie]
 """
 from __future__ import annotations
@@ -124,30 +125,6 @@ def checar_base_grande(n, c, metodo='luo-li', casos=8):
     print(f'  ok  {casos} entradas da base, n={n}, c aleatório de {n} bits, Aer MPS ({metodo})')
 
 
-def checar_superposicao_mps(n, c, metodo='luo-li', shots=300):
-    """Como checar_superposicao, mas com x_i e sua referência lado a lado (MPS)."""
-    seq = portas(n, c, metodo)
-    nq = 2 * n + 2
-    pos = [2 * i for i in range(n)] + [2 * n]         # x_i -> 2i, f -> 2n
-    qc = QuantumCircuit(nq, nq)
-    for i in range(n + 1):
-        qc.h(pos[i])
-        qc.cx(pos[i], pos[i] + 1)
-    sub = para_qiskit(seq, n)
-    qc.compose(sub, qubits=pos, inplace=True)
-    qc.measure(range(nq), range(nq))
-    sim = AerSimulator(method='matrix_product_state')
-    out = sim.run(qc, shots=shots, seed_simulator=7).result().get_counts()
-    for chave in out:
-        b = int(chave, 2)
-        x = sum(((b >> (2 * i)) & 1) << i for i in range(n))
-        xr = sum(((b >> (2 * i + 1)) & 1) << i for i in range(n))
-        f, fr = (b >> (2 * n)) & 1, (b >> (2 * n + 1)) & 1
-        assert x == (xr + c) % (1 << n) and f == fr, (x, xr, f, fr)
-    print(f'  ok  superposição emaranhada, n={n}, {len(seq)} portas, {shots} medidas, '
-          f'{len(out)} resultados distintos, Aer MPS ({metodo}, modo {MODO})')
-
-
 def main():
     global MODO
     ap = argparse.ArgumentParser()
@@ -178,8 +155,6 @@ def main():
     rng = random.Random(11)
     for nn in (32, 64):
         checar_base_grande(nn, rng.getrandbits(nn) | 1, a.metodo)
-    if MODO == 'nie':
-        checar_superposicao_mps(28, rng.getrandbits(28) | 1, a.metodo)
 
 
 if __name__ == '__main__':

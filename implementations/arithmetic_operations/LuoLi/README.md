@@ -97,8 +97,11 @@ emaranhadas com o resto do sistema.
      `x = x_ref + c` e `f = f_ref`;
   3. entradas da base com n = 32 e n = 64 no Aer (`matrix_product_state`);
   4. o circuito é gravado em OpenQASM 2 em `resultados/`;
-  5. com `--modo nie`, também uma superposição emaranhada com n = 28 (Aer MPS), tamanho
-     em que as escadas de Nie já estão ativas.
+  5. não há teste de superposição no Aer MPS: ele cai com falha de segmentação (Aer 0.18.4,
+     Windows) já com n = 12. Como o circuito só tem X, CNOT e Toffoli, é uma permutação
+     da base: a correção nos estados da base (item 3, em que as escadas de Nie entram no
+     modo `'nie'`) já implica a do operador. Em n ≤ 16 os modos `'log'` e `'nie'` dão o
+     mesmo circuito, então o item 2 não exercita as escadas de Nie.
 
 ## Custo medido
 
